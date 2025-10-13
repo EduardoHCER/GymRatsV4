@@ -45,7 +45,9 @@ fun TelaChat(navVoltar: () -> Unit, abrirDetalhes: () -> Unit) {
             MensagemChat("Arthur Niwa", "To blindado mano", R.drawable.arthur),
             MensagemChat("Arthur Niwa", "Alakkakakakakak", R.drawable.arthur, isResponse = true),
             MensagemChat("Gabriel reded", "Mee too", R.drawable.gabriel),
-            MensagemChat("Arthur Niwa", "Mete kcal pra dentro", R.drawable.arthur)
+            MensagemChat("Arthur Niwa", "Mete kcal pra dentro", R.drawable.arthur),
+            MensagemChat("Gabriel reded", "Não se preocupe", R.drawable.gabriel)
+
         )
     }
 
