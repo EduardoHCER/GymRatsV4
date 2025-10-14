@@ -1,5 +1,6 @@
-package com.example.gymrats;
+package App.GymRats
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -14,7 +15,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.gymrats.R;
 
 @Composable
 fun TelaDetalhes(navVoltar: () -> Unit) {
@@ -29,7 +29,7 @@ fun TelaDetalhes(navVoltar: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("<", color = Color.White, fontWeight = FontWeight.Bold)
-            Text("", color = Color.Transparent) // Placeholder para manter simetria
+            Text("", color = Color.Transparent)
             Text("⋮", color = Color.White)
         }
 

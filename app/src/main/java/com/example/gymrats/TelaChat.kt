@@ -1,9 +1,9 @@
-package com.example.gymrats;
+package App.GymRats
 
-import android.view.Surface
-import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,34 +20,41 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.gymrats.R // Adicionado import para R
+import kotlinx.coroutines.launch
 
-data class MensagemChat(
-    val autor: String,
-    val texto: String,
-    val imagemPerfil: Int,
-    val isResponse: Boolean = false
+
+data class DialogState(
+    val show: Boolean = false,
+    val mensagem: MensagemChat? = null
 )
 
 @Composable
 fun TelaChat(navVoltar: () -> Unit, abrirDetalhes: () -> Unit) {
-    val contexto = LocalContext.current
-    var texto by remember { mutableStateOf("") }
 
-    val mensagens = remember {
-        mutableStateListOf(
-            MensagemChat("Gabriel reded", "Não se preocupe", R.drawable.gabriel),
-            MensagemChat("Gabriel reded", "Nada", R.drawable.gabriel, isResponse = true),
-            MensagemChat("Arthur Niwa", "O fds aí da pra dale um", R.drawable.arthur),
-            MensagemChat("Arthur Niwa", "Aio", R.drawable.arthur, isResponse = true),
-            MensagemChat("Gabriel reded", "Te esperando", R.drawable.gabriel),
-            MensagemChat("Gabriel reded", "Não fode kakkaakkaka", R.drawable.gabriel, isResponse = true),
-            MensagemChat("Arthur Niwa", "To blindado mano", R.drawable.arthur),
-            MensagemChat("Arthur Niwa", "Alakkakakakakak", R.drawable.arthur, isResponse = true),
-            MensagemChat("Gabriel reded", "Mee too", R.drawable.gabriel),
-            MensagemChat("Arthur Niwa", "Mete kcal pra dentro", R.drawable.arthur),
-            MensagemChat("Gabriel reded", "Não se preocupe", R.drawable.gabriel)
+    val context = LocalContext.current
+    val dao = remember { ChatDatabase.getDatabase(context).mensagemDao() }
+    val coroutineScope = rememberCoroutineScope()
 
+
+    val mensagens by dao.getTodasMensagens().collectAsState(initial = emptyList())
+
+
+    var textoInput by remember { mutableStateOf("") }
+    var editDialogState by remember { mutableStateOf(DialogState()) }
+
+
+    if (editDialogState.show && editDialogState.mensagem != null) {
+        EditDeleteDialog(
+            mensagem = editDialogState.mensagem!!,
+            onDismiss = { editDialogState = DialogState(show = false) },
+            onEdit = { mensagemAtualizada ->
+                coroutineScope.launch { dao.update(mensagemAtualizada) }
+                editDialogState = DialogState(show = false)
+            },
+            onDelete = { mensagemParaApagar ->
+                coroutineScope.launch { dao.delete(mensagemParaApagar) }
+                editDialogState = DialogState(show = false)
+            }
         )
     }
 
@@ -57,129 +64,51 @@ fun TelaChat(navVoltar: () -> Unit, abrirDetalhes: () -> Unit) {
             .background(Color.Black)
             .padding(horizontal = 16.dp)
     ) {
-        // Cabeçalho do Chat
+
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "<",
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
-            )
-            Text(
-                "Tropa dos mamaco",
-                color = Color.White,
-                fontWeight = FontWeight.W600,
-                fontSize = 18.sp
-            )
-            Text(
-                "⋮",
-                color = Color.White,
-                fontSize = 18.sp
-            )
+            IconButton(onClick = navVoltar) {
+                Text("<", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            }
+            Text("Tropa dos mamaco", color = Color.White, fontWeight = FontWeight.W600, fontSize = 18.sp)
+            IconButton(onClick = abrirDetalhes) {
+                Text("⋮", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
         }
 
-        // Lista de mensagens
+
         LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(vertical = 8.dp)
         ) {
-            items(mensagens) { mensagem ->
-                Column {
-                    if (!mensagem.isResponse) {
-                        Text(
-                            text = mensagem.autor,
-                            color = Color.Gray,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(start = 48.dp, bottom = 4.dp)
-                        )
+            items(mensagens, key = { it.id }) { mensagem ->
+                MensagemItem(
+                    mensagem = mensagem,
+                    onLongClick = {
+                        // Ao segurar uma mensagem, abrimos o dialog de editar/apagar
+                        editDialogState = DialogState(show = true, mensagem = mensagem)
                     }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        if (!mensagem.isResponse) {
-                            Image(
-                                painter = painterResource(id = mensagem.imagemPerfil),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                        } else {
-                            Spacer(modifier = Modifier.width(44.dp))
-                        }
-
-                        Surface(
-                            color = Color(0xFF2A2A2A),
-                            shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier.wrapContentWidth()
-                        ) {
-                            Text(
-                                text = mensagem.texto,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                                color = Color.White,
-                                fontSize = 16.sp
-                            )
-                        }
-                    }
-                }
+                )
             }
         }
 
-        // Campo de input
+
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 20.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                modifier = Modifier.size(38.dp),
-                color = Color(0xFF2A2A2A),
-                shape = CircleShape
-            ) {
-                IconButton(
-                    onClick = { },
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.image),
-                        contentDescription = "Anexar imagem",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
             TextField(
-                value = texto,
-                onValueChange = { texto = it },
+                value = textoInput,
+                onValueChange = { textoInput = it },
                 modifier = Modifier.weight(1f),
-                placeholder = {
-                    Text(
-                        "Digite uma mensagem...",
-                        color = Color.Gray,
-                        fontSize = 16.sp
-                    )
-                },
+                placeholder = { Text("Digite uma mensagem...", color = Color.Gray, fontSize = 16.sp) },
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color(0xFF2A2A2A),
-                    focusedTextColor = Color.White,
                     unfocusedContainerColor = Color(0xFF2A2A2A),
-                    unfocusedTextColor = Color.White,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent
                 ),
@@ -188,28 +117,114 @@ fun TelaChat(navVoltar: () -> Unit, abrirDetalhes: () -> Unit) {
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Surface(
-                modifier = Modifier.size(38.dp),
-                color = Color(0xFFE63946),
-                shape = CircleShape
-            ) {
-                IconButton(
-                    onClick = {
-                        if (texto.isNotBlank()) {
-                            mensagens.add(MensagemChat("Você", texto, R.drawable.eduardo))
-                            Toast.makeText(contexto, "Mensagem enviada", Toast.LENGTH_SHORT).show()
-                            texto = ""
-                        }
+
+            Button(
+                onClick = {
+                    if (textoInput.isNotBlank()) {
+                        val novaMensagem = MensagemChat(
+                            autor = "Eduardo Rech", // Fixo por simplicidade
+                            texto = textoInput
+                        )
+                        coroutineScope.launch { dao.insert(novaMensagem) }
+                        textoInput = ""
                     }
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.enviar),
-                        contentDescription = "Enviar",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                },
+                modifier = Modifier.size(50.dp),
+                shape = CircleShape,
+                contentPadding = PaddingValues(0.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE63946))
+            ) {
+                Icon(painter = painterResource(id = R.drawable.enviar), contentDescription = "Enviar", tint = Color.White, modifier = Modifier.size(24.dp))
             }
         }
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MensagemItem(mensagem: MensagemChat, onLongClick: () -> Unit) {
+
+    val profileImage = when (mensagem.autor) {
+        "Arthur Niwa" -> R.drawable.arthur
+        "Gabriel reded" -> R.drawable.gabriel
+        else -> R.drawable.eduardo
+    }
+
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Image(
+            painter = painterResource(id = profileImage),
+            contentDescription = null,
+            modifier = Modifier.size(32.dp).clip(CircleShape)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column {
+            Text(
+                text = mensagem.autor,
+                color = Color.Gray,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+            )
+            Surface(
+                color = Color(0xFF2A2A2A),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.combinedClickable(
+                    onClick = {},
+                    onLongClick = onLongClick
+                )
+            ) {
+                Text(
+                    text = mensagem.texto,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    color = Color.White,
+                    fontSize = 16.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun EditDeleteDialog(
+    mensagem: MensagemChat,
+    onDismiss: () -> Unit,
+    onEdit: (MensagemChat) -> Unit,
+    onDelete: (MensagemChat) -> Unit
+) {
+    var editText by remember { mutableStateOf(mensagem.texto) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("O que deseja fazer?") },
+        text = {
+
+            TextField(
+                value = editText,
+                onValueChange = { editText = it },
+                label = { Text("Editar mensagem") }
+            )
+        },
+        confirmButton = {
+            Row {
+
+                Button(
+                    onClick = { onDelete(mensagem) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray)
+                ) {
+                    Text("Apagar")
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Button(
+                    onClick = { onEdit(mensagem.copy(texto = editText)) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE63946))
+                ) {
+                    Text("Salvar")
+                }
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
 }

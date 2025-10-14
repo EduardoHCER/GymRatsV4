@@ -1,15 +1,18 @@
-package com.example.gymrats;
+package com.example.GymRats
 
-import App.gymrats.TelaDeRanking
+
+import App.GymRats.TelaChat
+import App.GymRats.TelaDeRanking
+import App.GymRats.TelaDetalhes
+import App.GymRats.TelaPrincipal
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.material3.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.graphics.Color
 import androidx.navigation.compose.*
-import com.example.gymrats.TelaChat
-import com.example.gymrats.TelaDetalhes
-import com.example.gymrats.TelaPrincipal
+
+
 
 @Composable
 fun AppNavGraph() {
@@ -35,7 +38,7 @@ fun AppNavGraph() {
             modifier = Modifier.padding(padding)
         ) {
             composable("main") { TelaPrincipal() }
-            composable("detalhes") { TelaDetalhes(navVoltar = { navController.popBackStack() }) }
+            composable(route = "detalhes") { TelaDetalhes({ navController.popBackStack() }) }
             composable("ranking") { TelaDeRanking() }
             composable("chat") { TelaChat(navVoltar = { navController.popBackStack() }, abrirDetalhes = { navController.navigate("detalhes") }) }
         }

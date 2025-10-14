@@ -1,4 +1,4 @@
-package App.gymrats
+package App.GymRats
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -19,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
-import com.example.gymrats.R
 
 class RankingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
