@@ -37,16 +37,16 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun atividadeDao(): AtividadeDao
 
-    // CRIAÇÃO DE UMA CLASSE DE CALLBACK SEPARADA E CORRIGIDA
+
     private class AppDatabaseCallback(
         private val scope: CoroutineScope,
         private val context: Context
     ) : RoomDatabase.Callback() {
         override fun onCreate(db: SupportSQLiteDatabase) {
             super.onCreate(db)
-            // Usamos o 'scope' para garantir que a coroutine não seja perdida
+
             scope.launch {
-                // Chamamos o getDatabase novamente de forma segura para obter o DAO
+
                 val dao = getDatabase(context).atividadeDao()
                 dao.insert(Atividade(titulo = "Costas + corrida", autor = "Arthur Niwa", imagem = R.drawable.arthur, dataHora = System.currentTimeMillis() - 1000 * 60 * 60 * 12))
                 dao.insert(Atividade(titulo = "Peito/tríceps/ombro", autor = "Gabriel reded", imagem = R.drawable.gabriel, dataHora = System.currentTimeMillis() - 1000 * 60 * 60 * 24 * 1))
@@ -67,7 +67,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gymrats_database"
                 )
-                    // USAMOS NOSSO NOVO CALLBACK AQUI
+
                     .addCallback(AppDatabaseCallback(CoroutineScope(Dispatchers.IO), context))
                     .build()
                 INSTANCE = instance

@@ -89,7 +89,7 @@ fun TelaChat(navVoltar: () -> Unit, abrirDetalhes: () -> Unit) {
                 MensagemItem(
                     mensagem = mensagem,
                     onLongClick = {
-                        // Ao segurar uma mensagem, abrimos o dialog de editar/apagar
+
                         editDialogState = DialogState(show = true, mensagem = mensagem)
                     }
                 )
@@ -122,7 +122,7 @@ fun TelaChat(navVoltar: () -> Unit, abrirDetalhes: () -> Unit) {
                 onClick = {
                     if (textoInput.isNotBlank()) {
                         val novaMensagem = MensagemChat(
-                            autor = "Eduardo Rech", // Fixo por simplicidade
+                            autor = "Eduardo Rech",
                             texto = textoInput
                         )
                         coroutineScope.launch { dao.insert(novaMensagem) }
