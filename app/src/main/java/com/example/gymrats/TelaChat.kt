@@ -20,8 +20,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel // IMPORTANTE
 import kotlinx.coroutines.launch
-
 
 data class DialogState(
     val show: Boolean = false,
@@ -29,31 +29,25 @@ data class DialogState(
 )
 
 @Composable
-fun TelaChat(navVoltar: () -> Unit, abrirDetalhes: () -> Unit) {
+fun TelaChat(
+    navVoltar: () -> Unit,
+    abrirDetalhes: () -> Unit,
+    viewModel: ChatViewModel = viewModel()
+) {
 
-    val context = LocalContext.current
-    val dao = remember { ChatDatabase.getDatabase(context).mensagemDao() }
-    val coroutineScope = rememberCoroutineScope()
-
-
-    val mensagens by dao.getTodasMensagens().collectAsState(initial = emptyList())
-
-
-    var textoInput by remember { mutableStateOf("") }
-    var editDialogState by remember { mutableStateOf(DialogState()) }
-
+    val mensagens by viewModel.mensagens.collectAsState()
+    val textoInput by viewModel.textoInput.collectAsState()
+    val editDialogState by viewModel.editDialogState.collectAsState()
 
     if (editDialogState.show && editDialogState.mensagem != null) {
         EditDeleteDialog(
             mensagem = editDialogState.mensagem!!,
-            onDismiss = { editDialogState = DialogState(show = false) },
+            onDismiss = { viewModel.onDismissDialog() },
             onEdit = { mensagemAtualizada ->
-                coroutineScope.launch { dao.update(mensagemAtualizada) }
-                editDialogState = DialogState(show = false)
+                viewModel.updateMessage(mensagemAtualizada)
             },
             onDelete = { mensagemParaApagar ->
-                coroutineScope.launch { dao.delete(mensagemParaApagar) }
-                editDialogState = DialogState(show = false)
+                viewModel.deleteMessage(mensagemParaApagar)
             }
         )
     }
@@ -64,7 +58,6 @@ fun TelaChat(navVoltar: () -> Unit, abrirDetalhes: () -> Unit) {
             .background(Color.Black)
             .padding(horizontal = 16.dp)
     ) {
-
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -79,7 +72,6 @@ fun TelaChat(navVoltar: () -> Unit, abrirDetalhes: () -> Unit) {
             }
         }
 
-
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -89,13 +81,11 @@ fun TelaChat(navVoltar: () -> Unit, abrirDetalhes: () -> Unit) {
                 MensagemItem(
                     mensagem = mensagem,
                     onLongClick = {
-
-                        editDialogState = DialogState(show = true, mensagem = mensagem)
+                        viewModel.onShowEditDialog(mensagem) // 4. Chame o ViewModel
                     }
                 )
             }
         }
-
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
@@ -103,7 +93,7 @@ fun TelaChat(navVoltar: () -> Unit, abrirDetalhes: () -> Unit) {
         ) {
             TextField(
                 value = textoInput,
-                onValueChange = { textoInput = it },
+                onValueChange = { viewModel.onTextInputChanged(it) }, // 4. Chame o ViewModel
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("Digite uma mensagem...", color = Color.Gray, fontSize = 16.sp) },
                 colors = TextFieldDefaults.colors(
@@ -117,18 +107,8 @@ fun TelaChat(navVoltar: () -> Unit, abrirDetalhes: () -> Unit) {
 
             Spacer(modifier = Modifier.width(12.dp))
 
-
             Button(
-                onClick = {
-                    if (textoInput.isNotBlank()) {
-                        val novaMensagem = MensagemChat(
-                            autor = "Eduardo Rech",
-                            texto = textoInput
-                        )
-                        coroutineScope.launch { dao.insert(novaMensagem) }
-                        textoInput = ""
-                    }
-                },
+                onClick = { viewModel.sendMessage() }, // 4. Chame o ViewModel
                 modifier = Modifier.size(50.dp),
                 shape = CircleShape,
                 contentPadding = PaddingValues(0.dp),
@@ -197,7 +177,6 @@ fun EditDeleteDialog(
         onDismissRequest = onDismiss,
         title = { Text("O que deseja fazer?") },
         text = {
-
             TextField(
                 value = editText,
                 onValueChange = { editText = it },
@@ -206,7 +185,6 @@ fun EditDeleteDialog(
         },
         confirmButton = {
             Row {
-
                 Button(
                     onClick = { onDelete(mensagem) },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray)
@@ -214,7 +192,6 @@ fun EditDeleteDialog(
                     Text("Apagar")
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-
                 Button(
                     onClick = { onEdit(mensagem.copy(texto = editText)) },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE63946))

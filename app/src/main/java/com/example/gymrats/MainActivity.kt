@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel // IMPORTANTE
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
@@ -40,54 +41,44 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-
 data class EditState(
     val show: Boolean = false,
     val atividade: Atividade? = null
 )
 
-
 @Composable
-fun TelaPrincipal() {
-    val context = LocalContext.current
-    val dao = remember { AppDatabase.getDatabase(context).atividadeDao() }
-    val coroutineScope = rememberCoroutineScope()
+fun TelaPrincipal(viewModel: AtividadeViewModel = viewModel()) {
 
-    val atividades by dao.getTodasAtividades().collectAsState(initial = emptyList())
-
-    var showAddDialog by remember { mutableStateOf(false) }
-
-    var editState by remember { mutableStateOf(EditState()) }
-
+    val atividades by viewModel.atividades.collectAsState()
+    val showAddDialog by viewModel.showAddDialog.collectAsState()
+    val editState by viewModel.editState.collectAsState()
 
     if (showAddDialog) {
         AdicionarAtividadeDialog(
-            onDismiss = { showAddDialog = false },
+            onDismiss = { viewModel.onDismissAddDialog() },
             onConfirm = { titulo ->
-                val novaAtividade = Atividade(titulo = titulo, autor = "Arthur Niwa", imagem = R.drawable.arthur)
-                coroutineScope.launch { dao.insert(novaAtividade) }
-                showAddDialog = false
+                viewModel.addAtividade(titulo)
             }
         )
     }
-
 
     if (editState.show && editState.atividade != null) {
         EditarAtividadeDialog(
             atividade = editState.atividade!!,
-            onDismiss = { editState = EditState(show = false) },
+            onDismiss = { viewModel.onDismissEditDialog() },
             onConfirm = { atividadeAtualizada ->
-                coroutineScope.launch { dao.update(atividadeAtualizada) }
-                editState = EditState(show = false)
+                viewModel.updateAtividade(atividadeAtualizada)
             }
         )
     }
 
-
     Scaffold(
         containerColor = Color.Black,
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }, containerColor = Color(0xFFE63946)) {
+            FloatingActionButton(
+                onClick = { viewModel.onShowAddDialog() },
+                containerColor = Color(0xFFE63946)
+            ) {
                 Icon(Icons.Filled.Add, contentDescription = "Adicionar Atividade", tint = Color.White)
             }
         }
@@ -95,11 +86,9 @@ fun TelaPrincipal() {
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             CabecalhoGrupo()
             ListaAtividades(
-                atividades = atividades,
-                onDelete = { atividade -> coroutineScope.launch { dao.delete(atividade) } },
-
-                onEdit = { atividade -> editState = EditState(show = true, atividade = atividade) }
-
+                atividades = atividades, // Passa o estado
+                onDelete = { atividade -> viewModel.deleteAtividade(atividade) },
+                onEdit = { atividade -> viewModel.onShowEditDialog(atividade) }
             )
         }
     }
@@ -120,7 +109,6 @@ fun AdicionarAtividadeDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit)
         }
     )
 }
-
 
 @Composable
 fun EditarAtividadeDialog(atividade: Atividade, onDismiss: () -> Unit, onConfirm: (Atividade) -> Unit) {
@@ -163,7 +151,6 @@ fun MiniPlacarItem(imagem: Int, numero: String, label: String) {
     }
 }
 
-
 fun formatarData(timestamp: Long): String {
     val sdf = SimpleDateFormat("EEEE, dd 'de' MMMM", Locale("pt", "BR"))
     return sdf.format(Date(timestamp)).replaceFirstChar { it.uppercase() }
@@ -172,7 +159,6 @@ fun formatarHora(timestamp: Long): String {
     val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
     return sdf.format(Date(timestamp))
 }
-
 
 @Composable
 fun ListaAtividades(atividades: List<Atividade>, onDelete: (Atividade) -> Unit, onEdit: (Atividade) -> Unit) {
@@ -193,14 +179,13 @@ fun ListaAtividades(atividades: List<Atividade>, onDelete: (Atividade) -> Unit, 
     }
 }
 
-
 @Composable
 fun AtividadeCard(atividade: Atividade, onDelete: () -> Unit, onEdit: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clickable { onEdit() }, // Adiciona o clique para editar
+            .clickable { onEdit() },
         colors = CardDefaults.cardColors(containerColor = Color(0xFF2E2E2E)),
         shape = RoundedCornerShape(12.dp)
     ) {
